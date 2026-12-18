@@ -2,7 +2,7 @@
 
 An animated digital invitation in a single HTML file: an ivory envelope with a rose gold wax seal that cracks on tap, a flap that swings open in 3D, and a card that flies onto the invitation, followed by a countdown, the evening's details, an RSVP form and smooth jazz generated in the browser.
 
-Live: https://theghostyced.github.io/wax-seal-invite/
+Live: https://theghostyced.github.io/tejumola-birthday-dinner/
 
 Sunday, 27 December 2026 at 5pm · Stembr, 18C Thompson Avenue, Ikoyi, Lagos · Dress code: Mediterranean
 
