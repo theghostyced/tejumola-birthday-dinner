@@ -13,4 +13,4 @@ Everything lives in `index.html`:
 - Names, date and place are plain text in the hero card, countdown, RSVP ticket and footer.
 - The seal monogram is the two `<text>` elements inside `<symbol id="sealArt">`.
 - The countdown target is `const target = new Date(...)` near the bottom.
-- To use a real song, set `const SONG = 'song.mp3'` and add the file next to `index.html`.
+- The music is a smooth jazz trio generated live in the browser (Rhodes, upright bass, brushes, vibraphone), so there is no audio file to download. To use a licensed track instead, set `const SONG = 'song.mp3'` and add the file next to `index.html`.
