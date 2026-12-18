@@ -347,7 +347,7 @@ body{margin:0;background:var(--deep);color:var(--ivory);font:300 16px/1.6 'DM Sa
 .tickhead{margin:0;text-align:center;font:600 13px Cinzel,serif;letter-spacing:.34em;text-transform:uppercase;color:var(--ink)}
 .tickline{height:1px;background:var(--gold);opacity:.6;margin:14px 0 18px}
 .ticket label,.ticket legend{display:block;margin:0 0 6px;font:600 17px 'Cormorant Garamond',serif;color:var(--ink)}
-.ticket input[type=text],.ticket input[type=email],.ticket select,.ticket textarea{width:100%;margin-bottom:16px;padding:11px 12px;font:16px 'DM Sans',sans-serif;color:#2b1b14;background:#F7EEDD;border:1px solid #DDBEBA;border-radius:2px}
+.ticket input[type=text],.ticket input[type=email],.ticket input[type=tel],.ticket select,.ticket textarea{width:100%;margin-bottom:16px;padding:11px 12px;font:16px 'DM Sans',sans-serif;color:#2b1b14;background:#F7EEDD;border:1px solid #DDBEBA;border-radius:2px}
 .ticket input:focus-visible,.ticket select:focus-visible,.ticket textarea:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .ticket fieldset{border:0;margin:0 0 14px;padding:0}
 .ticket .opt{display:flex;margin:0;align-items:center;gap:10px;min-height:44px;font:500 17px 'Cormorant Garamond',serif;cursor:pointer}
@@ -381,23 +381,26 @@ body{margin:0;background:var(--deep);color:var(--ivory);font:300 16px/1.6 'DM Sa
     <form id="f" novalidate>
       <label for="fname">Full name</label>
       <input id="fname" name="fname" type="text" autocomplete="name" placeholder="Enter your full name" required>
-      <label for="femail">Email address</label>
-      <input id="femail" name="femail" type="email" autocomplete="email" placeholder="you@email.com" required>
+      <label for="fphone">Phone number</label>
+      <input id="fphone" name="fphone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+234 801 234 5678" pattern="[+()0-9 .-]{7,}" required>
+      <label for="femail">Email address <span class="opt-tag">(optional)</span></label>
+      <input id="femail" name="femail" type="email" autocomplete="email" placeholder="you@email.com">
       <fieldset>
         <legend>Will you be attending?</legend>
         <label class="opt"><input type="radio" id="att-yes" name="att" value="yes" required> Joyfully accepts</label>
         <label class="opt"><input type="radio" id="att-no" name="att" value="no"> Regretfully declines</label>
       </fieldset>
-      <label for="fguests">Party size</label>
-      <select id="fguests" name="fguests"><option value="1">Just me</option><option value="2">Me plus one</option></select>
-      <div class="plus" id="plus" aria-hidden="true"><div>
-        <label for="fplus">Your plus one's full name</label>
-        <input id="fplus" name="fplus" type="text" autocomplete="off" placeholder="Their full name" disabled>
-        <label for="fplusemail">Their email <span class="opt-tag">(optional)</span></label>
-        <input id="fplusemail" name="fplusemail" type="email" autocomplete="off" placeholder="So they get their own entry pass" disabled>
+      <div class="plus" id="pq" aria-hidden="true"><div>
+        <fieldset>
+          <legend>Will you be coming with a plus one?</legend>
+          <label class="opt"><input type="radio" id="po-yes" name="po" value="yes" disabled> Yes</label>
+          <label class="opt"><input type="radio" id="po-no" name="po" value="no" disabled> No, just me</label>
+        </fieldset>
+        <div class="plus" id="plus" aria-hidden="true"><div>
+          <label for="fplus">Your plus one's full name</label>
+          <input id="fplus" name="fplus" type="text" autocomplete="off" placeholder="Their full name" disabled>
+        </div></div>
       </div></div>
-      <label for="fnote">A note for Tejumola</label>
-      <textarea id="fnote" name="fnote" rows="3" placeholder="Optional"></textarea>
       <button class="send" type="submit">Send reply</button>
       <p class="fine">Demo form: replies stay on this page and go nowhere.</p>
     </form>
@@ -845,30 +848,38 @@ document.querySelectorAll('.sec').forEach(sec => sec.querySelectorAll('[data-rv]
 
 /* RSVP (demo): validates, shows a sending sheen, then a drawn check and a small spark burst */
 const form = $('#f'), done = $('#done');
-const guests = $('#fguests'), plus = $('#plus'), pName = $('#fplus'), pMail = $('#fplusemail');
-/* plus one: its fields only exist (and are only required) when "Me plus one" is picked */
+const going = $('#att-yes'), pq = $('#pq'), poYes = $('#po-yes'), poNo = $('#po-no'), plus = $('#plus'), pName = $('#fplus');
+const show = (el, on) => { el.classList.toggle('open', on); el.setAttribute('aria-hidden', String(!on)); };
+/* the plus one question only appears for guests who are coming, and the plus one's name only when they bring someone */
 function syncPlus() {
-  const on = guests.value === '2';
-  plus.classList.toggle('open', on); plus.setAttribute('aria-hidden', String(!on));
-  pName.disabled = pMail.disabled = !on; pName.required = on;
+  const coming = going.checked, bring = coming && poYes.checked;
+  show(pq, coming); poYes.disabled = poNo.disabled = !coming; poYes.required = coming;
+  show(plus, bring); pName.disabled = !bring; pName.required = bring;
 }
-guests.addEventListener('change', syncPlus);
+form.addEventListener('change', syncPlus);
 syncPlus();
-form.addEventListener('submit', e => {
+/* where a reply goes. For now it only resolves (demo); this is the one place to connect WhatsApp, a sheet or email */
+const sendReply = reply => new Promise(res => setTimeout(() => res(reply), 900));
+form.addEventListener('submit', async e => {
   e.preventDefault();
   if (!form.reportValidity()) return;
-  const b = form.querySelector('.send');
+  const b = form.querySelector('.send'), val = id => $(id).value.trim();
+  const reply = {
+    name: val('#fname'), phone: val('#fphone'), email: val('#femail'),
+    attending: going.checked ? 'Yes' : 'No',
+    plusOne: going.checked ? (poYes.checked ? 'Yes' : 'No') : '',
+    plusOneName: poYes.checked && going.checked ? val('#fplus') : ''
+  };
   b.disabled = true; b.textContent = 'Sending'; b.classList.add('busy');
-  setTimeout(() => {
-    const r = b.getBoundingClientRect();
-    burst(r.left + r.width / 2, r.top + r.height / 2, 90);
-    const first = el => el.value.trim().split(/\s+/)[0];
-    const name = first($('#fname')), who = !pName.disabled && pName.value.trim() ? name + ' and ' + first(pName) : name;
-    $('#done-t').textContent = $('#att-yes').checked ? 'See you there, ' + who + '.' : 'You will be missed, ' + name + '.';
-    form.hidden = true; done.hidden = false;
-    form.reset(); syncPlus();
-    b.disabled = false; b.textContent = 'Send reply'; b.classList.remove('busy');
-  }, 900);
+  await sendReply(reply);
+  const r = b.getBoundingClientRect();
+  burst(r.left + r.width / 2, r.top + r.height / 2, 90);
+  const first = t => t.split(/\s+/)[0];
+  const who = reply.plusOneName ? first(reply.name) + ' and ' + first(reply.plusOneName) : first(reply.name);
+  $('#done-t').textContent = reply.attending === 'Yes' ? 'See you there, ' + who + '.' : 'You will be missed, ' + first(reply.name) + '.';
+  form.hidden = true; done.hidden = false;
+  form.reset(); syncPlus();
+  b.disabled = false; b.textContent = 'Send reply'; b.classList.remove('busy');
 });
 $('#again').addEventListener('click', () => { done.hidden = true; form.hidden = false; });
 }
