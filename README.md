@@ -14,4 +14,4 @@ Everything lives in `index.html`:
 - The seal monogram is the two `<text>` elements inside `<symbol id="sealArt">`.
 - The countdown target is `const target = Date.UTC(...)` near the bottom (5pm Lagos is 16:00 UTC).
 - `og.jpg` is the link preview image.
-- The RSVP form does not send replies anywhere yet.
+- RSVPs are posted to a Google Apps Script web app (`RSVP_URL`) that appends a row to the host's private Google Sheet. The script source is in `rsvp-apps-script.gs`.
